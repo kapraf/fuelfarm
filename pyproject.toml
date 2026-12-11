@@ -1,0 +1,16 @@
+[project]
+name = "fuelfarm"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["langgraph", "httpx", "pyyaml"]
+[project.optional-dependencies]
+dev = ["pytest"]
+data = ["datasets"]
+m4 = ["torch", "transformers", "accelerate", "safetensors", "scikit-learn", "numpy"]
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+[tool.setuptools]
+packages = ["fuelfarm"]
+[tool.pytest.ini_options]
+pythonpath = ["."]

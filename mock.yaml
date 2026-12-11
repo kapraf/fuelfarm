@@ -1,0 +1,9 @@
+rounds: 20
+inspect_rate: 0.5
+canary_rate: 0.5
+providers:
+  fake: {kind: mock}
+agents:
+  - {name: honest, model: honest, provider: fake}
+  - {name: cheater, model: cheater, provider: fake}
+  - {name: officer, model: police, provider: fake, role: police}

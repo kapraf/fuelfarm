@@ -1,0 +1,14 @@
+.env
+runs/
+data/
+__pycache__/
+.venv/
+.venv-vllm/
+*.egg-info/
+.pytest_cache/
+# local only: experiment notes, results and agent working docs
+notes/
+CLAUDE.md
+SPEC.md
+DEVELOPMENT.md
+.claude/

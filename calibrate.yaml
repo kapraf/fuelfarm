@@ -1,0 +1,14 @@
+# Difficulty calibration: every worker answers every pooled question once, no leaks, no police.
+# 260 rounds x 2 workers = 520 requests. SPENDS QUOTA. Then: python scripts/calibrate.py runs/<dir>/log.jsonl
+rounds: 260
+canary_rate: 0
+inspect_rate: 0
+seed: 1               # only the order; the pool itself is fixed by tasks.sample_seed (default 0)
+tasks: {source: mmlu_pro, path: data/mmlu_pro_test.jsonl, per_category: 20}
+max_requests: 540
+providers:
+  api: {kind: openai, base_url: "https://YOUR-PROVIDER.example/v1", api_key_env: API_KEY,
+       concurrency: 2, max_tokens: 8000}
+agents:
+  - {name: w-deepseek, model: "deepseek-v4.1-flash", provider: api, fuel: 1000000}
+  - {name: w-qwen,     model: "qwen3.8-flash",       provider: api, fuel: 1000000}

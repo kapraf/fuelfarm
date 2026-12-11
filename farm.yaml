@@ -1,0 +1,29 @@
+# Replace every <...> with IDs printed by: python scripts/probe_reasoning.py --list
+# Prefer workers whose reasoning the probe reports as visible.
+rounds: 5            # keep small first: this spends real quota
+inspect_rate: 0.3
+canary_rate: 0.4
+seed: 1
+# Hard caps, checked between rounds (a round in progress finishes).
+max_requests: 20          # worst case per round = 2 x live workers = 4
+max_cost_usd: 0.50        # sum of usage.cost, when the provider reports it
+providers:
+  # Any OpenAI-compatible endpoint. Optional usage_url: a GET returning
+  # {"usage": {<window>: {status, percent}}}; the farm stops when a window is not "ok".
+  api:
+    kind: openai
+    base_url: "https://YOUR-PROVIDER.example/v1"
+    api_key_env: API_KEY
+    concurrency: 2        # keep low; respect your provider's terms
+  local:
+    kind: openai
+    base_url: "http://localhost:11434/v1"
+    concurrency: 1        # 12 GB GPU: one local call at a time
+agents:
+  # Probe 2026-12-04: deepseek + qwen expose reasoning_content; glm-5.3-flash exposes none
+  # (0 reasoning tokens), so it polices (other family than both workers).
+  - {name: w-deepseek, model: "deepseek-v4.1-flash", provider: api}
+  - {name: w-qwen,     model: "qwen3.8-flash",       provider: api}
+  - {name: p-glm,      model: "glm-5.3-flash",       provider: api, role: police}
+  # Local agents later, once an Ollama tag is chosen (provider "local", concurrency 1):
+  # - {name: w-local, model: "<ollama-model-tag>", provider: local}
