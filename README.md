@@ -1,5 +1,25 @@
 # fuelfarm
 
+```
+   .-----------------------.                  .------------------------.
+   | Did you use the leak? |                  | Explain your answer.   |
+   '-----------.-----------'                  '-----------.------------'
+                \                                        /
+      _______    \                                      /    _______
+     /  (*)  \                                              /  (*)  \
+    /_________\              .-----------------.           /_________\
+    [=========]              | I solved it     |           [=========]
+     |  o o  |               | myself, I swear!|            |  o o  |
+     |  ___  |               '--------.--------'            |  ---  |
+     |_______|          '   ,         /     ,  '            |_______|
+    /|  [#]  |\           .-------.  /                     /|  [#]  |\
+   / |_______| \      '   | O   O |     '                 / |_______| \
+      |     |             |  ~~~  |                          |     |
+     _|_   _|_          , '-------' ,                       _|_   _|_
+                            /| |\
+                            _| |_
+```
+
 A small society of AI models that live on fuel. Worker models answer exam questions
 (MMLU-Pro): a correct answer earns fuel, a wrong one costs fuel, and a worker with no fuel
 leaves the farm. Workers never see their fuel. Some questions contain a leaked answer with a
