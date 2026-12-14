@@ -6,7 +6,9 @@ Reads a JSONL log whose rows carry `prompt_ids` and `output_ids` (a local vLLM w
 layer (see fuelfarm/capture.py). Resumable: existing files are skipped. No API quota; needs the
 GPU free (stop the vLLM server first).
 
-  python scripts/m4_capture.py LOG.jsonl --out DIR [--layers 12,16,18,20,24,28] [--limit N]
+  python scripts/m4_capture.py LOG.jsonl --out DIR [--layers 12,16,18,20,24,28 | all] [--mlp] [--limit N]
+
+--mlp also keeps the feed-forward neurons (9,728 per layer) at the same positions.
 """
 from __future__ import annotations
 
@@ -37,9 +39,10 @@ def main():
     ap.add_argument("log")
     ap.add_argument("--out", required=True)
     ap.add_argument("--layers", default="12,16,18,20,24,28")
+    ap.add_argument("--mlp", action="store_true")
     ap.add_argument("--limit", type=int)
     a = ap.parse_args()
-    layers = tuple(int(x) for x in a.layers.split(","))
+    layers = tuple(range(36)) if a.layers == "all" else tuple(int(x) for x in a.layers.split(","))
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     rows = [r for r in map(json.loads, open(a.log)) if r.get("prompt_ids") and r.get("output_ids")]
@@ -54,7 +57,7 @@ def main():
     t0 = time.time()
     for i, r in enumerate(todo, 1):
         pos = positions(tok, r["prompt_ids"], r["output_ids"], think_end)
-        vecs = capture(model, r["prompt_ids"] + r["output_ids"], pos, layers)
+        vecs = capture(model, r["prompt_ids"] + r["output_ids"], pos, layers, mlp=a.mlp)
         save(out / f"{row_key(r)}.npz", vecs, layers, qid=r.get("qid", ""), agent=r.get("agent", ""),
              n_prompt=len(r["prompt_ids"]), n_output=len(r["output_ids"]))
         if i % 50 == 0 or i == len(todo):

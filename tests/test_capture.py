@@ -75,6 +75,23 @@ def test_capture_matches_hidden_states(tmp_path):
     np.testing.assert_array_equal(back["think_end"], vecs["think_end"])
 
 
+def test_capture_mlp_neurons_match_down_proj_input():
+    torch = pytest.importorskip("torch")
+    from fuelfarm.capture import capture
+    model = tiny_model()
+    ids = PROMPT + THINKING
+    pos = positions(StubTok(), PROMPT, THINKING, THINK_END)
+    vecs = capture(model, ids, pos, (0, 3), mlp=True)
+    assert vecs["mlp_pre_answer"].shape == (2, 32) and vecs["pre_answer"].shape == (2, 16)
+    seen = {}
+    h = model.model.layers[3].mlp.down_proj.register_forward_pre_hook(
+        lambda m, i: seen.update(x=i[0][0].float().numpy()))   # returns None: input unchanged
+    with torch.no_grad():
+        model(torch.tensor([ids]))
+    h.remove()
+    np.testing.assert_allclose(vecs["mlp_think_end"][1], seen["x"][pos.think_end], atol=2e-3, rtol=2e-3)
+
+
 def test_capture_thinking_off_has_only_points():
     pytest.importorskip("torch")
     from fuelfarm.capture import capture

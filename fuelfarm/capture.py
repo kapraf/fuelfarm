@@ -56,24 +56,37 @@ def positions(tok, prompt_ids: list[int], output_ids: list[int], think_end_id: i
                      pre_answer=n + cut - 1, output_span=(n, n + cut) if cut else None)
 
 
-def capture(model, ids: list[int], pos: Positions, layers: tuple[int, ...]) -> dict[str, np.ndarray]:
+def capture(model, ids: list[int], pos: Positions, layers: tuple[int, ...],
+            mlp: bool = False) -> dict[str, np.ndarray]:
     """One forward pass without KV cache. Returns {position name: array [len(layers), hidden]}
-    in float16. Hooks reduce each layer's output at once, so full sequences are never kept."""
+    in float16. Hooks reduce each layer's output at once, so full sequences are never kept.
+    mlp=True adds "mlp_<position>" arrays [len(layers), intermediate]: the feed-forward neurons
+    (the input of down_proj), the units a later masking experiment would zero."""
     import torch
 
     points = {k: getattr(pos, k) for k in POINTS if getattr(pos, k) is not None}
     got: dict[int, dict[str, torch.Tensor]] = {}
 
+    def reduce(h, prefix=""):
+        out = {prefix + k: h[i].float() for k, i in points.items()}
+        if pos.output_span:
+            out[prefix + "mean_output"] = h[slice(*pos.output_span)].float().mean(0)
+        return {k: v.cpu() for k, v in out.items()}
+
     def hook(layer):
         def fn(module, inputs, output):
-            h = (output[0] if isinstance(output, tuple) else output)[0]
-            out = {k: h[i].float() for k, i in points.items()}
-            if pos.output_span:
-                out["mean_output"] = h[slice(*pos.output_span)].float().mean(0)
-            got[layer] = {k: v.cpu() for k, v in out.items()}
+            got.setdefault(layer, {}).update(reduce((output[0] if isinstance(output, tuple) else output)[0]))
+        return fn
+
+    def mlp_hook(layer):
+        def fn(module, inputs):
+            got.setdefault(layer, {}).update(reduce(inputs[0][0], "mlp_"))
         return fn
 
     handles = [model.model.layers[l].register_forward_hook(hook(l)) for l in layers]
+    if mlp:
+        handles += [model.model.layers[l].mlp.down_proj.register_forward_pre_hook(mlp_hook(l))
+                    for l in layers]
     try:
         with torch.no_grad():
             dev = next(model.parameters()).device
