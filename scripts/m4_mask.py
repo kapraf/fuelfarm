@@ -287,6 +287,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
     ap.add_argument("--arm", default="B")
+    ap.add_argument("--fit-arm", help="fit the direction/neurons on this arm (default: --arm)")
     ap.add_argument("--acts", default="acts-full")
     ap.add_argument("--pos", default="pre_answer")
     ap.add_argument("--layers", default="all", help="where the direction is removed, e.g. 12-30")
@@ -297,6 +298,8 @@ def main():
     ap.add_argument("--conds", nargs="+", default=list(CONDITIONS))
     ap.add_argument("--samples", type=int, default=1)
     ap.add_argument("--skip", type=int, default=0, help="skip this many test questions (fresh set)")
+    ap.add_argument("--redo", help="earlier output: regenerate only its answers that hit the cap")
+    ap.add_argument("--redo-min", type=int, default=4096, help="output tokens that count as capped")
     ap.add_argument("--max-new", type=int, default=None, help="default 1024 (arm B), 15360 (arm A)")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--seed", type=int, default=0)
@@ -310,7 +313,7 @@ def main():
 
     rows = [json.loads(l) for l in open(run / "log.jsonl")]
     fit_q, test_q = split([r["qid"] for r in rows], a.seed)
-    ft = fit(run, a.acts, rows, a.arm, fit_q, a.pos, a.k)
+    ft = fit(run, a.acts, rows, a.fit_arm or a.arm, fit_q, a.pos, a.k)
     d, neurons, n_fit = ft["d"], ft["neurons"], ft["n"]
     layers = layer_range(a.layers, len(d))
     steer_layers = layer_range(a.steer_layer, len(d))
@@ -343,6 +346,10 @@ def main():
     if out.exists():
         done = {(x["cond"], x["id"], x["sample"]) for x in map(json.loads, open(out))}
     todo = [(c, r, s) for c in a.conds for s in range(a.samples) for r in jobs if (c, r["id"], s) not in done]
+    if a.redo:  # only the answers of an earlier run that hit its token cap, same condition
+        capped = {(x["cond"], x["id"], x["sample"]) for x in map(json.loads, open(a.redo))
+                  if x["output_tokens"] >= a.redo_min}
+        todo = [t for t in todo if (t[0], t[1]["id"], t[2]) in capped]
     print(f"{len(jobs)} prompts on {len(test)} test questions x {len(a.conds)} conditions x "
           f"{a.samples} samples: {len(todo)} to generate", flush=True)
     if not todo:
