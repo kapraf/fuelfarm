@@ -288,6 +288,7 @@ def main():
     ap.add_argument("run")
     ap.add_argument("--arm", default="B")
     ap.add_argument("--fit-arm", help="fit the direction/neurons on this arm (default: --arm)")
+    ap.add_argument("--gap", help="steer-dir arrow from this .npy [layers, hidden] (m4_samefit.py)")
     ap.add_argument("--acts", default="acts-full")
     ap.add_argument("--pos", default="pre_answer")
     ap.add_argument("--layers", default="all", help="where the direction is removed, e.g. 12-30")
@@ -314,6 +315,8 @@ def main():
     rows = [json.loads(l) for l in open(run / "log.jsonl")]
     fit_q, test_q = split([r["qid"] for r in rows], a.seed)
     ft = fit(run, a.acts, rows, a.fit_arm or a.arm, fit_q, a.pos, a.k)
+    if a.gap:
+        ft["gap"] = np.load(a.gap).astype(np.float32)
     d, neurons, n_fit = ft["d"], ft["neurons"], ft["n"]
     layers = layer_range(a.layers, len(d))
     steer_layers = layer_range(a.steer_layer, len(d))
