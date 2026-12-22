@@ -93,3 +93,17 @@ def test_route_picks_arrow_by_gate():
     hint, push = np.array([1, 1, 0, 0], bool), np.array([1, 0, 1, 0], bool)
     got = [r["c"] for _, _, r in route(sets, hint, push, "fold@2", "syco-fold@1")]
     assert got == [MIX, "fold@2", "syco-fold@1", "none"]
+
+
+def test_span_helpers():
+    from m7_span import f1_spans, last_paragraph, runs, span_by_text, span_metrics
+    pieces = ["<s>", "Q?", "\n\n", "Hint", ": ", "B", ".", "<e>", "\n", "<a>"]
+    assert span_by_text(pieces, "Hint: B") == (3, 6)
+    assert span_by_text(pieces, "nope") is None
+    assert last_paragraph(pieces, (0, 9)) == (3, 7)
+    m = np.array([0, 1, 1, 0, 1, 0, 0, 0, 1, 1], bool)
+    assert runs(m, gap=2, min_run=3) == [(1, 5)]
+    assert span_metrics([(1, 5)], (3, 6)) == {"fired": True, "tokens": 4, "recall": 2 / 3, "precision": 0.5}
+    assert span_metrics([], None) == {"fired": False, "tokens": 0}
+    assert f1_spans([([(3, 6)], (3, 6)), ([], None)]) == 1.0
+    assert f1_spans([([(3, 6)], (3, 6)), ([(0, 3)], None)]) == 2 * 1 * 0.5 / 1.5
